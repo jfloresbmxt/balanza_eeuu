@@ -1,0 +1,66 @@
+"""
+Nota del mes: genera el borrador en Word con dw_nota.py de la carpeta del mes
+y muestra una vista previa del texto y las gráficas.
+
+La nota lee también las salidas 10 y 12 de la carpeta del mes, así que antes
+hay que correr el reporte mensual (reporte_mensual.ipynb).
+"""
+
+import os
+
+import streamlit as st
+
+import config as cfg
+import datos
+
+C = datos.contexto()
+year, month = C["anio"], C["mes"]
+mes = cfg.MESES[month - 1]
+dw_nota = datos.modulo_nota()
+if dw_nota is None:
+    st.stop()
+
+archivo = os.path.join(dw_nota.SALIDA_DIR, f"Nota_Balanza_Comercial_EU_{mes}_{year}.docx")
+contenido = os.path.join(dw_nota.SALIDA_DIR, "contenido.txt")
+
+# 1. Generar y descargar
+with st.container(key="ctrl_nota", horizontal=True, vertical_alignment="center", gap="medium"):
+    st.markdown(f'<div class="p-titulo">Nota: balanza comercial de bienes de Estados Unidos en {mes} {year}</div>'
+                f'<div class="p-unidad">Borrador en Word con el membrete, el texto, los cuadros y las gráficas. '
+                f'Se guarda en {dw_nota.SALIDA_DIR}</div>', unsafe_allow_html=True)
+    if st.button("Generar nota", type="primary", key="nota_generar", icon=":material/description:"):
+        with st.spinner("Armando texto, cuadros y gráficas..."):
+            try:
+                dw_nota.generar_nota(year, month, ms=C["ms"], xs=C["xs"])
+            except Exception as e:
+                st.error(f"No se pudo generar la nota: {e}")
+    if os.path.exists(archivo):
+        with open(archivo, "rb") as f:
+            st.download_button("Descargar Word", f.read(), file_name=os.path.basename(archivo), key="nota_bajar",
+                               icon=":material/download:",
+                               mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+st.write("")
+
+# 2. Vista previa (solo si el contenido es del periodo elegido)
+if not (os.path.exists(archivo) and os.path.exists(contenido)):
+    st.info("Da clic en Generar nota.")
+    st.stop()
+with open(contenido, encoding="utf8") as f:
+    lineas = f.read().splitlines()
+if not lineas[0].endswith(f"{mes} {year}"):
+    st.info("La vista previa es de otro periodo. Da clic en Generar nota.")
+    st.stop()
+
+with st.container(key="panel_nota_vista"):
+    c1, c2 = st.columns([3, 2], gap="large")
+    for linea in lineas[1:]:
+        tipo, _, texto = linea.partition("|")
+        texto = texto.replace("**", "")
+        if tipo == "P":
+            c1.markdown(f'<div class="parrafo-nota">{texto}</div>', unsafe_allow_html=True)
+        elif tipo == "HN":
+            c1.markdown(f'<div class="p-titulo" style="margin:8px 0 6px 0">{texto}</div>', unsafe_allow_html=True)
+        elif tipo == "CAPT" and texto.startswith("Gráfica"):
+            c2.markdown(f'<div class="p-titulo" style="text-align:center">{texto}</div>', unsafe_allow_html=True)
+        elif tipo == "IMG":
+            c2.image(os.path.join(dw_nota.SALIDA_DIR, texto), width="stretch")

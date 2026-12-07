@@ -1,0 +1,15 @@
+# Colores y letra del tablero (lo que no cubre el tema va en componentes.py)
+[theme]
+base = "light"
+primaryColor = "#691C32"
+backgroundColor = "#F7F5F2"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#2b2b2b"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = false
+
+[browser]
+gatherUsageStats = false
