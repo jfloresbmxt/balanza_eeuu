@@ -1,7 +1,7 @@
 # Tablero: balanza comercial de bienes de Estados Unidos
 
 Tablero en Streamlit construido sobre la nota mensual "Balanza comercial de bienes de EU".
-Tiene seis páginas y usa los mismos títulos, unidades, fuentes y colores que la nota.
+Tiene siete páginas y usa los mismos títulos, unidades, fuentes y colores que la nota.
 Fuente de los datos: U.S. Census Bureau (NAICS por país y HS10 de México).
 
 | Página | Qué muestra | De la nota |
@@ -11,7 +11,8 @@ Fuente de los datos: U.S. Census Bureau (NAICS por país y HS10 de México).
 | Ficha por país | Comercio con un país, sus sectores, su arancel efectivo y, para México, el T-MEC | Cuadros 5 y 7 |
 | Sectores | Variación, cuadro y serie mensual por sector, del total o de un país | Cuadros 2 y 4 |
 | T-MEC y aranceles | Uso del T-MEC y arancel efectivo por país y por sector | Gráficas 5 a 8 |
-| Nota del mes | Genera el Word con `dw_nota.py` de la carpeta del mes y muestra una vista previa | Toda la nota |
+| Nota del mes | Genera el Word (gráficas editables) con `nota/nota_mensual.py` y muestra una vista previa | Toda la nota |
+| Asistente | Chat que responde preguntas con las cifras del tablero (Gemini o Claude) | |
 
 ## Estructura
 
@@ -25,18 +26,24 @@ Scripts/
 │   │   ├── ficha.py
 │   │   ├── sectores.py
 │   │   ├── tmec_aranceles.py
-│   │   └── nota.py
+│   │   ├── nota.py
+│   │   └── asistente.py
 │   ├── config.py                   rutas, nombres en español, colores, cuántos países y sectores entran
 │   ├── metricas.py                 cálculos con pandas, sin Streamlit (se pueden probar en un notebook)
 │   ├── datos.py                    carga con caché; lo único que llaman las páginas para tener datos
 │   ├── graficas.py                 gráficas de Plotly (una función por tipo de gráfica de la nota)
 │   ├── componentes.py              estilos, banda, tarjetas, paneles y tablas
 │   ├── formato.py                  formato de números y nombres (un solo lugar)
+│   ├── agente.py                   herramientas del asistente de IA y conversación con Claude
+│   ├── agente_gemini.py            conversación con Gemini (mismas herramientas)
+│   ├── nota/                       generador de la nota: nota_mensual.py, fuentes_tablero.py,
+│   │                               construir_nota.py, graficas_word.py, estilo_graficas.py, plantilla
 │   ├── gen_base_tablero.py         datos crudos -> intermediate/*.parquet, con revisiones
 │   ├── revisar_metricas.py         imprime las cifras del tablero y las coteja con las salidas 10 y 12
-│   ├── intermediate/               bases que genera gen_base_tablero.py (no se suben a git)
+│   ├── intermediate/               bases que genera gen_base_tablero.py (se suben a git para Streamlit Cloud)
 │   │   ├── base_comercio.parquet
-│   │   └── base_tmec.parquet
+│   │   ├── base_tmec.parquet
+│   │   └── nota/                   Word, gráficas y contenido.txt de la nota (no se suben a git)
 │   ├── .streamlit/config.toml      colores y letra del tablero
 │   ├── requirements.txt            versiones fijas
 │   └── .gitignore
@@ -61,9 +68,13 @@ Quién usa a quién: `paginas/` -> `datos` -> `metricas` -> `config`. Las págin
 3. `metricas.py` calcula todo a partir de esas dos bases, incluidos el arancel efectivo
    (arancel / importaciones para consumo) y el uso del T-MEC. El tablero ya no depende de los
    Excel 10 y 12 de la carpeta del mes; `revisar_metricas.py` comprueba que den lo mismo.
-4. La página "Nota del mes" llama a `dw_nota.py` de la carpeta del mes con los datos del tablero.
-   La nota sigue leyendo las salidas 10 y 12 de esa carpeta, así que primero se corre el reporte
-   mensual. El Word queda en `<carpeta del mes>\intermediate\nota`.
+4. La página "Nota del mes" usa `nota/nota_mensual.py`, que es la misma nota que `dw_nota.py`
+   (gráficas editables en Word y los ajustes de formato). Las salidas 10 y 12 que necesita las
+   calcula `nota/fuentes_tablero.py` con las bases del tablero, así que funciona también en
+   Streamlit Cloud. El Word queda en `Dashboard\intermediate\nota`.
+5. La página "Asistente" usa `agente.py` (y `agente_gemini.py` con Gemini): el modelo responde con herramientas que llaman a
+   `metricas.py`, así que sus cifras son las del tablero. Necesita la llave de Anthropic
+   (ver "Llave del asistente").
 
 ## Instalación (una vez)
 
@@ -73,6 +84,21 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+## Llave del asistente
+
+El proveedor se elige en `config.py` (`PROVEEDOR_IA`): `"gemini"` (plan gratuito, con límites por
+minuto y por día) o `"anthropic"`. La llave de Gemini se saca en Google AI Studio ("Get API key").
+
+En tu compu, crea `Dashboard\.streamlit\secrets.toml` (no se sube a git):
+
+```toml
+GEMINI_API_KEY = "..."           # si PROVEEDOR_IA = "gemini"
+ANTHROPIC_API_KEY = "sk-ant-..." # si PROVEEDOR_IA = "anthropic"
+CLAVE_ASISTENTE = "una-clave"    # opcional: pide esta clave antes de usar el chat
+```
+
+En Streamlit Cloud, pega lo mismo en Settings > Secrets. Sin la llave, la página solo muestra un aviso.
 
 ## Uso cada mes
 

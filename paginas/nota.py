@@ -1,9 +1,8 @@
 """
-Nota del mes: genera el borrador en Word con dw_nota.py de la carpeta del mes
-y muestra una vista previa del texto y las gráficas.
+Nota del mes: genera el borrador en Word (gráficas editables) con
+nota/nota_mensual.py y muestra una vista previa del texto y las gráficas.
 
-La nota lee también las salidas 10 y 12 de la carpeta del mes, así que antes
-hay que correr el reporte mensual (reporte_mensual.ipynb).
+Usa solo las bases del tablero, así que funciona también en Streamlit Cloud.
 """
 
 import os
@@ -27,11 +26,11 @@ contenido = os.path.join(dw_nota.SALIDA_DIR, "contenido.txt")
 with st.container(key="ctrl_nota", horizontal=True, vertical_alignment="center", gap="medium"):
     st.markdown(f'<div class="p-titulo">Nota: balanza comercial de bienes de Estados Unidos en {mes} {year}</div>'
                 f'<div class="p-unidad">Borrador en Word con el membrete, el texto, los cuadros y las gráficas. '
-                f'Se guarda en {dw_nota.SALIDA_DIR}</div>', unsafe_allow_html=True)
+                f'Las gráficas se pueden editar en Word (clic derecho, "Editar datos").</div>', unsafe_allow_html=True)
     if st.button("Generar nota", type="primary", key="nota_generar", icon=":material/description:"):
         with st.spinner("Armando texto, cuadros y gráficas..."):
             try:
-                dw_nota.generar_nota(year, month, ms=C["ms"], xs=C["xs"])
+                dw_nota.generar_nota(year, month, ms=C["ms"], xs=C["xs"], tmec=C["tmec"])
             except Exception as e:
                 st.error(f"No se pudo generar la nota: {e}")
     if os.path.exists(archivo):
@@ -64,3 +63,6 @@ with st.container(key="panel_nota_vista"):
             c2.markdown(f'<div class="p-titulo" style="text-align:center">{texto}</div>', unsafe_allow_html=True)
         elif tipo == "IMG":
             c2.image(os.path.join(dw_nota.SALIDA_DIR, texto), width="stretch")
+        elif tipo == "CHART":
+            # En el Word la gráfica es editable; aquí se muestra su imagen
+            c2.image(os.path.join(dw_nota.SALIDA_DIR, texto + ".png"), width="stretch")

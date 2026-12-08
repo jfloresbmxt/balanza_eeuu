@@ -7,6 +7,7 @@ sin reiniciar nada.
 """
 
 import os
+import sys
 
 import streamlit as st
 
@@ -90,14 +91,17 @@ def nombres_paises(ms_, xs_, anio):
 
 
 # =====================================================================
-# 3. NOTA DEL MES (dw_nota.py de la carpeta del mes)
+# 3. NOTA DEL MES (nota/nota_mensual.py)
 # =====================================================================
 
 def modulo_nota():
-    # dw_nota de la carpeta del mes; None si no se encuentra
+    # nota/nota_mensual.py: la nota con los datos del tablero (funciona también en la nube)
+    carpeta = os.path.join(cfg.BASE_DIR, "nota")
+    if carpeta not in sys.path:
+        sys.path.insert(0, carpeta)
     try:
-        dw_nota = cfg.modulo_del_mes("dw_nota")
+        import nota_mensual
     except Exception as e:
-        st.error(f"No pude cargar dw_nota.py de la carpeta del mes: {e}")
+        st.error(f"No pude cargar nota/nota_mensual.py: {e}")
         return None
-    return dw_nota
+    return nota_mensual

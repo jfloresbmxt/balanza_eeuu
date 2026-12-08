@@ -188,3 +188,19 @@ def modulo_del_mes(nombre):
         sys.path.insert(0, carpeta)
     modulo = importlib.import_module(nombre)
     return modulo
+
+
+# =====================================================================
+# 9. ASISTENTE (página "Asistente")
+# =====================================================================
+
+# Proveedor: "gemini" (llave GEMINI_API_KEY) o "anthropic" (llave ANTHROPIC_API_KEY).
+# Las llaves van en los secrets de Streamlit, nunca en el código.
+PROVEEDOR_IA = "gemini"
+MODELO_IA = "claude-sonnet-5-5"
+MODELO_GEMINI = "gemini-3.5-flash"
+MAX_TOKENS_GEMINI = 4000    # en Gemini incluye lo que el modelo "piensa" antes de contestar
+RAZONAMIENTO_GEMINI = "low" # "minimal", "low", "medium" o "high": más alto, más lento y más tokens
+MAX_TOKENS_IA = 2000        # largo máximo de cada respuesta
+MAX_VUELTAS_IA = 8          # cuántas veces puede pedir herramientas por pregunta
+HISTORIAL_IA = 6            # cuántos mensajes previos se le mandan (preguntas y respuestas)

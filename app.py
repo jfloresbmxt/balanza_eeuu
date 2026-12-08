@@ -25,7 +25,8 @@ PAGINAS = [
     st.Page("paginas/ficha.py", title="Ficha por país", url_path="ficha"),
     st.Page("paginas/sectores.py", title="Sectores", url_path="sectores"),
     st.Page("paginas/tmec_aranceles.py", title="T-MEC y aranceles", url_path="tmec"),
-    # st.Page("paginas/nota.py", title="Nota del mes", url_path="nota"),
+    st.Page("paginas/asistente.py", title="Asistente", url_path="asistente"),
+    st.Page("paginas/nota.py", title="Nota del mes", url_path="nota"),
 ]
 actual = st.navigation(PAGINAS, position="hidden")
 

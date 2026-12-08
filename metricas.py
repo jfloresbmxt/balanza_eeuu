@@ -397,3 +397,83 @@ def sectores_tmec_por_tamano(tmec_, year):
     orden = df.groupby("sector")["val_gen"].sum().sort_values(ascending=False)
     sectores = list(orden.index)
     return sectores
+
+
+# =====================================================================
+# 9. ASISTENTE: BALANZA DE UN PAÍS Y QUÉ EXPLICA UN CAMBIO
+# =====================================================================
+
+def balanza_pais(ms_, xs_, code):
+    # Exportaciones, importaciones y déficit de un país por mes ("-" = total, igual que balanza_mensual)
+    exp = serie_pais(xs_, code).rename(columns={"valor": "exp"})
+    imp = serie_pais(ms_, code).rename(columns={"valor": "imp"})
+    bal = exp.merge(imp, on=["YEAR", "MONTH", "fecha"], how="outer").fillna(0)
+    bal["deficit"] = bal["imp"] - bal["exp"]
+    bal = bal.sort_values(["YEAR", "MONTH"]).reset_index(drop=True)
+    return bal
+
+
+def flujo_deficit(ms_, xs_):
+    # Una sola base con valor = importaciones - exportaciones, para desglosar el déficit
+    imp = ms_.copy()
+    exp = xs_.copy()
+    exp["valor"] = -exp["valor"]
+    df = pd.concat([imp, exp], ignore_index=True)
+    df["flujo"] = "deficit"
+    return df
+
+
+def contribuciones(df_, year, month, por, code=cfg.TOTAL, periodo="acumulado"):
+    # Qué países (por="pais") o qué sectores de un país (por="sector") explican el cambio de un flujo.
+    # periodo: "acumulado" (enero-mes contra el año anterior), "anual" (mes contra el mismo mes
+    # del año anterior) o "mensual" (mes contra el mes anterior)
+
+    # 1. Periodo actual y periodo de comparación
+    if periodo == "acumulado":
+        act = df_[(df_["YEAR"] == year) & (df_["MONTH"] <= month)]
+        ant = df_[(df_["YEAR"] == year - 1) & (df_["MONTH"] <= month)]
+    elif periodo == "anual":
+        act = df_[(df_["YEAR"] == year) & (df_["MONTH"] == month)]
+        ant = df_[(df_["YEAR"] == year - 1) & (df_["MONTH"] == month)]
+    else:
+        yy, mm = ultimos_meses(year, month, 2)[0]
+        act = df_[(df_["YEAR"] == year) & (df_["MONTH"] == month)]
+        ant = df_[(df_["YEAR"] == yy) & (df_["MONTH"] == mm)]
+
+    # 2. Desglose por país (sin el renglón total) o por sector de un país
+    if por == "pais":
+        act = solo_paises(act)
+        ant = solo_paises(ant)
+        columna = "CTY_CODE"
+    else:
+        act = act[act["CTY_CODE"] == code]
+        ant = ant[ant["CTY_CODE"] == code]
+        columna = "sector"
+
+    # 3. Cambio de cada componente y su contribución (puntos porcentuales de la variación total)
+    a = act.groupby(columna)["valor"].sum().rename("actual")
+    b = ant.groupby(columna)["valor"].sum().rename("anterior")
+    tabla = pd.concat([b, a], axis=1).fillna(0)
+    total_ant = tabla["anterior"].sum()
+    total_act = tabla["actual"].sum()
+    tabla["cambio"] = tabla["actual"] - tabla["anterior"]
+    tabla["var"] = pct(tabla["actual"], tabla["anterior"])
+    tabla.loc[tabla["anterior"] == 0, "var"] = None
+    tabla["contribucion"] = tabla["cambio"] / abs(total_ant) * 100
+
+    # 4. Los que más se movieron primero (en valor absoluto)
+    orden = tabla["cambio"].abs().sort_values(ascending=False).index
+    tabla = tabla.loc[orden]
+    totales = {"anterior": total_ant, "actual": total_act, "cambio": total_act - total_ant,
+               "var": pct(total_act, total_ant)}
+    return tabla, totales
+
+
+def arancel_sectores_mes(ms_, code, year, month):
+    # Importaciones para consumo (miles de mdd) y arancel efectivo por sector de un país en un mes
+    df = ms_[(ms_["CTY_CODE"] == code) & (ms_["YEAR"] == year) & (ms_["MONTH"] == month)]
+    g = df.groupby("sector", as_index=False)[["val_con", "arancel"]].sum()
+    g = tasa_arancel(g)
+    g["val_con"] = g["val_con"] / 1e9
+    g = g.sort_values("val_con", ascending=False).reset_index(drop=True)
+    return g

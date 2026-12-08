@@ -84,7 +84,7 @@ def barras_por_anio(tabla_, anios, nombres, etiquetar, alto=330):
             for v in fila.values:
                 textos.append(f"{v:,.1f}")
         fig.add_bar(x=[str(a) for a in anios], y=fila.values, name=nombre, marker_color=color, text=textos,
-                    textposition="outside", textfont=dict(size=10, color=color), cliponaxis=False,
+                    textposition="outside", textfont=dict(size=14, color=color), cliponaxis=False,
                     hovertemplate="%{y:,.1f}")
         k = k + 1
     fig.update_layout(barmode="group", bargap=0.2, bargroupgap=0.05)
